@@ -1,264 +1,37 @@
-# FoV-Net: Rotation-Invariant CAD B-Rep Learning via Field-of-View Ray Casting
+# RI-BRT
 
-[![License: ](https://img.shields.io/badge/License--blue.svg)](LICENSE)
-[![Python 3.9](https://img.shields.io/badge/python-3.9-blue.svg)](https://www.python.org/downloads/release/python-390/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-orange.svg)](https://pytorch.org/)
+RI-BRT is a rotation-invariant Boundary Representation Transformer for CAD B-Rep learning.
+It combines local-reference-frame surface descriptors, visibility descriptors, compact face attributes, and relation-aware Transformer reasoning over B-Rep topology and visibility relations.
 
-Official code release for the CVPR 2026 paper **"FoV-Net: Rotation-Invariant CAD B-Rep Learning via Field-of-View Ray Casting"**.
+## Repository structure
 
-<img src="docs/fovnet_architecture.jpg" alt="FoV-Net Architecture" style="max-width:100%;height:auto;display:block;margin:0 auto;" />
+```text
+datasets/          Dataset loaders
+ribrt/             RI-BRT model, encoders, and relation-aware Transformer
+preprocessing/     STEP-to-DGL preprocessing and geometric feature extraction
+scripts/           Training, evaluation, preprocessing, and summarization scripts
+visuals/           Visualization utilities
+main.py            Main training/evaluation entry point
+```
 
-## Overview
-
-FoV-Net is a neural network architecture for learning from CAD boundary representation (B-Rep) models. It achieves rotation-invariance by fusing three complementary per-face descriptors:
-
-- **Vision Grids**: Ray-casting based field-of-view grids from outer and inner hemispheres around each face, encoded by a circular-padded CNN.
-- **LRF UV-Grids**: Parametric surface features sampled in UV-space and expressed in a local reference frame (LRF), encoded by a 2D CNN.
-- **Face Features**: Raw geometric attributes including surface type and area.
-
-The per-face features are fused and passed through a Graph Attention Network (GAT) operating on the face-adjacency graph of the B-Rep model, supporting both whole-model classification and per-face segmentation.
-
-## Installation
-
-### Setup
+## Quick start
 
 ```bash
-# Clone the repository
-git clone https://github.com/UGent-CVAMO/fovnet.git
-cd fovnet
-
-# Create and activate the conda environment
-conda env create -f environment.yaml
-conda activate fovnet
+conda env create -f environment_server.yaml
+conda activate ribrt
+python main.py --mode train --dataset solidletters --graph_path ri_graphs --backbone ribrt
 ```
 
-## Dataset Preparation
+## Main options
 
-FoV-Net supports the following B-Rep datasets:
+- `--backbone ribrt`: relation-aware Transformer backbone.
+- `--backbone ribrt_hybrid`: local graph encoder followed by relation-aware Transformer.
+- `--no_topo_bias`: disable B-Rep topology relation bias.
+- `--no_vis_bias`: disable visibility relation bias.
+- `--no_uv`, `--no_ov`, `--no_iv`, `--no_face_feat`: descriptor ablations.
+- `--relation_cache`: load precomputed topology/visibility relation sidecars.
 
-| Dataset | Task | Classes | Source |
-|---------|------|---------|--------|
-| SolidLetters | Classification | 26 | [UV-Net](https://github.com/AutodeskAILab/UV-Net) |
-| Fusion360 | Segmentation | 8 | [Fusion 360 Gallery](https://github.com/AutodeskAILab/Fusion360GalleryDataset) |
-| MFCAD++ | Segmentation | 25 | [AAGNet](https://github.com/whjdark/AAGNet) |
-| TraceParts | Classification | 6 | [UV-Net](https://github.com/divanoLetto/3D_STEP_Classification) |
+## Notes
 
-### Raw Data Structure
+This repository intentionally contains source code only. Datasets, processed graph files, logs, checkpoints, and other generated artifacts are excluded from version control.
 
-First, organize your raw STEP files in the following structure:
-
-```
-data/
-├── solidletters/
-│   ├── train/
-│   │   ├── a_001.step
-│   │   ├── a_002.step
-│   │   └── ...
-│   ├── val/
-│   │   ├── a_050.step
-│   │   └── ...
-│   └── test/
-│       ├── a_100.step
-│       └── ...
-├── fusion360/
-│   ├── train/
-│   ├── val/
-│   ├── test/
-│   └── seg/  # Segmentation labels for Fusion360
-│       ├── model_001.seg
-│       └── ...
-├── mfcad++/
-│   ├── train/
-│   ├── val/
-│   └── test/
-├── traceparts/
-│   ├── train/
-│   ├── val/
-│   └── test/
-└── bendfm/
-    ├── train/
-    ├── val/
-    └── test/
-```
-
-### Feature Extraction
-
-Before training, extract features from the STEP files using the preprocessing script. 
-
-Example (extract all splits using default UV and vision grid sizes):
-
-```bash
-python preprocessing/preprocess.py --dataset solidletters --folder graphs --all
-
-# Or process only a single split (e.g. train):
-python preprocessing/preprocess.py --dataset solidletters --folder graphs --split train
-
-# Change vision grid resolution and UV samples
-python preprocessing/preprocess.py --dataset solidletters --folder graphs --az 24 --el 12 --uv_samples 12
-
-# Save rotated STEP files and produce rotated graph outputs (useful for test_rotated)
-python preprocessing/preprocess.py --dataset solidletters --folder graphs --all --rotate
-
-# Use mesh-based ray casting (faster, requires trimesh + pyembree)
-python preprocessing/preprocess.py --dataset solidletters --folder graphs --all --mesh_rays
-
-# Skip already-processed files
-python preprocessing/preprocess.py --dataset solidletters --folder graphs --all --skip_existing
-```
-
-This will create a subdirectory with processed graph files:
-
-```
-data/
-├── solidletters/
-│   ├── train/
-│   │   ├── a_001.step
-│   │   ├── a_002.step
-│   │   └── graphs/  # Generated by preprocessing/preprocess.py
-│   │       ├── a_001.bin
-│   │       ├── a_002.bin
-│   │       └── ...
-│   ├── val/
-│   │   ├── a_050.step
-│   │   └── graphs/
-│   │       └── ...
-│   └── test/
-│       ├── a_100.step
-│       └── graphs/
-│           └── ...
-```
-
-### Processed Data Structure
-
-After feature extraction, the expected structure for training is:
-
-```
-data/
-├── solidletters/
-│   ├── train/graphs/*.bin
-│   ├── val/graphs/*.bin
-│   ├── test/graphs/*.bin
-│   └── test_rotated/graphs/*.bin  # Optional: rotated test set
-├── fusion360/
-│   ├── train/graphs/*.bin
-│   ├── val/graphs/*.bin
-│   ├── test/graphs/*.bin
-│   ├── test_rotated/graphs/*.bin
-│   └── seg/*.seg
-...
-```
-
-Each `.bin` file is a DGL graph with per-face node features:
-
-| Feature key | Shape | Description |
-|-------------|-------|-------------|
-| `x` | `(N, 10, 10, 7)` | UV-grid in global coords (xyz, normal, mask) |
-| `x_local` | `(N, 10, 10, 7)` | UV-grid in LRF-aligned coords |
-| `vision_grids` | `(N, el, az, 6)` | Hemisphere ray-casting grids (ch 0-2: OV occ/dist/dot, ch 3-5: IV occ/dist/dot) |
-| `face_feat` | `(N, 7)` | Surface type one-hot + area |
-
-> **Note**: The subdirectory name `graphs` is configurable via `--folder` in preprocessing and `--graph_path` in training.
-
-## Training
-
-### Basic Training
-
-Train and evaluate with `main.py` (PyTorch Lightning):
-
-```bash
-# Train on SolidLetters dataset (uses graphs in data/solidletters/<split>/graphs)
-python main.py --mode train --dataset solidletters --graph_path graphs
-
-# Train on Fusion360 (per-face segmentation)
-python main.py --mode train --dataset fusion360 --graph_path graphs
-
-# Test only (load best checkpoint):
-python main.py --mode test --dataset solidletters --ckpt checkpoints/best.ckpt --graph_path graphs
-```
-
-### Custom Configuration
-
-The training script exposes many options (see `python main.py --help`). Common examples:
-
-```bash
-# Modify vision grid resolution
-python main.py --mode train --dataset solidletters --az 12 --el 6
-
-# Ablate specific features (e.g., only vision features left)
-python main.py --mode train --dataset solidletters --no_uv --no_face_feat
-
-# Use global UV coordinates (instead of LRF-aligned)
-python main.py --mode train --dataset solidletters --global_uv
-
-# Enable random rotation augmentation during training
-python main.py --mode train --dataset solidletters --aug
-```
-
-### Learning Curve Experiments
-
-```bash
-# Train with limited samples (learning curve)
-python main.py --mode train --dataset solidletters --lc 500
-```
-
-## Model Configuration
-
-Key hyperparameters (all configurable via CLI — run `python main.py --help` for the full list):
-
-| CLI flag | Description | Default |
-|----------|-------------|---------|
-| `--no_vision` | Disable all vision features (OV + IV) | vision ON |
-| `--az` | Azimuth resolution for vision grids | 12 |
-| `--el` | Elevation resolution for vision grids | 6 |
-| `--no_ov` | Disable outer vision (upper hemisphere) | OV ON |
-| `--no_iv` | Disable inner vision (lower hemisphere) | IV ON |
-| `--no_uv` | Disable UV-grid features | UV ON |
-| `--global_uv` | Use global UV coords instead of LRF-UV | local UV |
-| `--no_face_feat` | Disable surface type and area features | face features ON |
-| `--batch_size` | Training batch size | 64 |
-| `--lr` | Optimizer learning rate | 0.001 |
-| `--patience` | Early stopping patience (epochs) | 25 |
-| `--wandb` | Log metrics to Weights & Biases | off |
-
-## Project Structure
-
-```
-fovnet/
-├── fovnet/
-│   ├── FOVNet.py             # FOVNet model & PyTorch Lightning module
-│   └── encoders.py           # CNN and GAT encoder modules
-├── datasets/
-│   ├── base.py               # Base dataset class (lazy loading, transforms)
-│   ├── solidletters.py       # SolidLetters (26-class classification)
-│   ├── fusion360.py          # Fusion360 (8-class segmentation)
-│   ├── mfcad.py              # MFCAD++ (25-class segmentation)
-│   ├── traceparts.py         # TraceParts (6-class classification)
-│   └── util.py               # Bounding-box, rotation, file helpers
-├── preprocessing/
-│   ├── preprocess.py         # STEP → DGL graph feature extraction
-│   ├── geometry_features.py  # UV-grids, face attributes, LRF computation
-│   └── ray_casting.py        # Hemisphere ray-casting (B-Rep & mesh)
-├── visuals/
-│   └── visualize_rays.py     # Visualization helpers
-├── main.py                   # Training / evaluation entry point (Lightning)
-├── environment.yaml          # Conda environment specification
-└── LICENSE
-```
-
-## Citation
-
-If you use this work, please cite:
-
-```bibtex
-@inproceedings{ballegeer2026fovnet,
-  author    = {Ballegeer, Matteo and Benoit, Dries F.},
-  title     = {FoV-Net: Rotation-Invariant CAD B-rep Learning via Field-of-View Ray Casting},
-  journal={arXiv preprint arXiv:2602.24084},
-  year      = {2026},
-  doi       = {10.48550/arXiv.2602.24084}
-}
-```
-
-## License
-
-This project is licensed under the  — see the [LICENSE](LICENSE) file for details.

@@ -1,4 +1,4 @@
-name: fovnet
+name: ribrt
 channels:
   - pytorch
   - nvidia
@@ -37,4 +37,5 @@ dependencies:
       - wandb
       - rtree
       - trimesh
+
 

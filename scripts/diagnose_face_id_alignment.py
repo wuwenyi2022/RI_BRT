@@ -1,6 +1,6 @@
 """Diagnose whether mesh ray-caster face ids match DGL graph node ids.
 
-FoV-BRepFormer uses ``vision_face_ids`` as DGL node ids when building
+RI-BRT uses ``vision_face_ids`` as DGL node ids when building
 visibility attention relations.  ``MeshRayCaster`` currently obtains face ids
 from OpenCascade ``TopExp_Explorer`` order, while the DGL graph node order
 comes from occwl ``face_adjacency``.  If those two orders differ, visibility
@@ -169,3 +169,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

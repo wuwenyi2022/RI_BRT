@@ -26,3 +26,4 @@ class SolidLetters(BaseDataset):
         sample = super().load_one_graph(file_path)
         sample["label"] = torch.tensor([CHAR2LABEL[file_path.stem[0].lower()]], dtype=torch.long)
         return sample
+

@@ -1,5 +1,5 @@
 """
-FoV-Net: Rotation-Invariant CAD B-rep Learning via Field-of-View Ray Casting
+RI-BRT: Rotation-Invariant CAD B-Rep Transformer
 
 Usage:
     python main.py --mode train --dataset solidletters --graph_path graphs
@@ -29,9 +29,9 @@ from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader, Sampler
 
 
-from fovnet import FOVNetModule
+from ribrt import RIBRTModule
 
-# ── Dataset registry ────────────────────────────────────────────────────────
+# 鈹€鈹€ Dataset registry 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 DATASET_REGISTRY = {
     "solidletters": ("datasets.solidletters", "SolidLetters", "data/solidletters"),
     "traceparts":   ("datasets.traceparts",   "TraceParts",   "data/traceparts"),
@@ -42,7 +42,7 @@ DATASET_REGISTRY = {
 SEGMENTATION_DATASETS = {"fusion360", "mfcad++"}
 
 
-# ── Environment ─────────────────────────────────────────────────────────────
+# 鈹€鈹€ Environment 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 def setup_environment(seed: int, deterministic: bool = True):
     """Configure training environment.
 
@@ -210,7 +210,7 @@ def _get_node_counts(ds):
     return counts
 
 
-# ── Data loading ────────────────────────────────────────────────────────────
+# 鈹€鈹€ Data loading 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 def _load_dataset_class(name: str):
     if name not in DATASET_REGISTRY:
         raise ValueError(f"Unknown dataset: {name}. Choose from {list(DATASET_REGISTRY)}")
@@ -222,7 +222,7 @@ def _make_paths(dataset: str, graph_path: str, data_root: str = None):
     root = DATASET_REGISTRY[dataset][2]
     if data_root:
         # Keep original registry names but allow experiments to point at an
-        # external dataset collection, e.g. D:\代码合集\C_key_dataset.
+        # external dataset collection, e.g. D:\浠ｇ爜鍚堥泦\C_key_dataset.
         name_map = {
             "solidletters": "solidletters",
             "traceparts": "traceparts",
@@ -344,7 +344,7 @@ def _subsample_train(train_ds, Dataset, path_train, char2label, cfg):
     return new_ds
 
 
-# ── Evaluation ──────────────────────────────────────────────────────────────
+# 鈹€鈹€ Evaluation 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 def test_model(model, loader, name: str, cfg):
     """Run inference and print metrics."""
     model.eval()
@@ -379,7 +379,7 @@ def test_model(model, loader, name: str, cfg):
         print(f"{name} Mean IoU: {np.nanmean(ious):.4f}")
 
 
-# ── CLI ─────────────────────────────────────────────────────────────────────
+# 鈹€鈹€ CLI 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--mode", choices=["train", "test"], default="train")
@@ -406,8 +406,8 @@ def parse_args():
     p.add_argument("--data_root", type=str, default=None,
                    help="Optional external dataset root containing dataset folders")
     p.add_argument("--backbone", choices=[
-        "gat", "transformer", "ri_brt", "fov_brepformer",
-        "fov_brepformer_hybrid", "hybrid_fov_brepformer",
+        "gat", "transformer", "ri_brt", "ribrt",
+        "ribrt_hybrid", "hybrid_ribrt",
     ],
                    default="gat", help="Graph/global encoder backbone")
     p.add_argument("--tf_layers", type=int, default=4)
@@ -423,7 +423,7 @@ def parse_args():
     p.add_argument("--vis_stats_bias", action="store_true",
                    help="Enable continuous ray hit-count / distance visibility attention bias")
     p.add_argument("--relation_bias_init", choices=["zero", "local"], default="zero",
-                   help="Initialize relation attention biases with zeros or mild local/FoV priors")
+                   help="Initialize relation attention biases with zeros or mild local/visibility priors")
     p.add_argument("--graph_pool", choices=["max", "max_avg"], default="max",
                    help="Graph readout for Transformer backbones")
     p.add_argument("--token_dropout", type=float, default=0.0,
@@ -457,7 +457,7 @@ def parse_args():
     return p.parse_args()
 
 
-# ── Main ────────────────────────────────────────────────────────────────────
+# 鈹€鈹€ Main 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 def main():
     args = parse_args()
 
@@ -506,7 +506,7 @@ def main():
     train_loader, val_loader, test_loader, test_rot_loader, Dataset = get_dataloaders(cfg)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    model = FOVNetModule(
+    model = RIBRTModule(
         num_classes=Dataset.num_classes(), lr=cfg.LEARNING_RATE,
         vision=cfg.VISION, vision_az=cfg.VISION_AZ, vision_el=cfg.VISION_EL,
         local_uv=cfg.LOCAL_UV, segmentation=cfg.SEGMENTATION,
@@ -523,7 +523,7 @@ def main():
     ).to(device)
 
     if cfg.TEST_ONLY:
-        model = FOVNetModule.load_from_checkpoint(cfg.CKPT_PATH, weights_only=True).to(device)
+        model = RIBRTModule.load_from_checkpoint(cfg.CKPT_PATH, weights_only=True).to(device)
         test_model(model, test_loader, "test", cfg)
         if test_rot_loader is not None:
             test_model(model, test_rot_loader, "test_rotated", cfg)
@@ -533,9 +533,9 @@ def main():
         if not os.path.exists(cfg.CKPT_PATH):
             sys.exit(f"Error: checkpoint not found: {cfg.CKPT_PATH}")
         print(f"[INFO] Initializing training weights from checkpoint: {cfg.CKPT_PATH}")
-        model = FOVNetModule.load_from_checkpoint(cfg.CKPT_PATH, weights_only=True).to(device)
+        model = RIBRTModule.load_from_checkpoint(cfg.CKPT_PATH, weights_only=True).to(device)
 
-    # ── Training ────────────────────────────────────────────────────────
+    # 鈹€鈹€ Training 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
     ts = time.strftime("%m%d/%H%M")
     run_path = Path("checkpoints") / ts
     run_path.mkdir(parents=True, exist_ok=True)
@@ -543,7 +543,7 @@ def main():
 
     loggers = [TensorBoardLogger("checkpoints", name=run_name)]
     if cfg.WANDB:
-        loggers.append(WandbLogger(project="fovnet", name=run_name))
+        loggers.append(WandbLogger(project="ribrt", name=run_name))
 
     trainer = Trainer(
         max_epochs=cfg.EPOCHS,
@@ -570,7 +570,7 @@ def main():
 
     best = run_path / "best.ckpt"
     if best.exists():
-        model = FOVNetModule.load_from_checkpoint(str(best), weights_only=True).to(device)
+        model = RIBRTModule.load_from_checkpoint(str(best), weights_only=True).to(device)
         test_model(model, test_loader, "test", cfg)
         if test_rot_loader is not None:
             test_model(model, test_rot_loader, "test_rotated", cfg)
@@ -580,7 +580,7 @@ def main():
 
 def _print_config(cfg):
     print(f"\n{'='*70}")
-    print(f"FoVNet — {cfg.DATASET} — {'TEST' if cfg.TEST_ONLY else 'TRAIN'}")
+    print(f"RI-BRT 鈥?{cfg.DATASET} 鈥?{'TEST' if cfg.TEST_ONLY else 'TRAIN'}")
     print(f"{'='*70}")
     print(f"  seed={cfg.SEED}  batch={cfg.BATCH_SIZE}  lr={cfg.LEARNING_RATE}  epochs={cfg.EPOCHS}")
     print(f"  vision={cfg.VISION} (az={cfg.VISION_AZ} el={cfg.VISION_EL} ov={cfg.USE_OV} iv={cfg.USE_IV})")
@@ -622,3 +622,4 @@ if __name__ == "__main__":
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
+

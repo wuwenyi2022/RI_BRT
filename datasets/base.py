@@ -57,7 +57,7 @@ class BaseDataset(Dataset):
             self._cache.append(sample)
         print(f"[CACHE] Done: {len(self._cache)} graphs cached from {self.path}")
 
-    # ── graph I/O ───────────────────────────────────────────────────────
+    # 鈹€鈹€ graph I/O 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
     def load_one_graph(self, file_path):
         graph = load_graphs(str(file_path))[0][0]
         sample = {"graph": graph, "filename": file_path.stem}
@@ -73,7 +73,7 @@ class BaseDataset(Dataset):
                 sample["relations"] = None
         return sample
 
-    # ── transforms ──────────────────────────────────────────────────────
+    # 鈹€鈹€ transforms 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
     @staticmethod
     def _apply_center_and_scale(sample):
         g = sample["graph"]
@@ -96,7 +96,7 @@ class BaseDataset(Dataset):
         for key in graph.edata:
             graph.edata[key] = graph.edata[key].float()
 
-    # ── Dataset interface ───────────────────────────────────────────────
+    # 鈹€鈹€ Dataset interface 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
     def __len__(self):
         return len(self.file_paths)
 
@@ -127,7 +127,7 @@ class BaseDataset(Dataset):
             util.rotate_edge_features(sample["graph"].edata, R)
         return sample
 
-    # ── collation / dataloader ──────────────────────────────────────────
+    # 鈹€鈹€ collation / dataloader 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
     def _collate(self, batch):
         graph = dgl.batch([s["graph"] for s in batch])
         rels = [s.get("relations", None) for s in batch]
@@ -148,3 +148,4 @@ class BaseDataset(Dataset):
             self, batch_size=batch_size, shuffle=shuffle,
             collate_fn=self._collate, num_workers=num_workers, drop_last=False,
         )
+

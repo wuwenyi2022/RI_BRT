@@ -1,6 +1,6 @@
-"""Topology/visibility-aware Transformer blocks for RI-BRT / FoV-BRepFormer.
+"""Topology/visibility-aware Transformer blocks for RI-BRT / RI-BRT.
 
-This module keeps FoV-Net's rotation-invariant per-face descriptors, but
+This module keeps RI-BRT's rotation-invariant per-face descriptors, but
 replaces the local GAT message passing with a B-rep-aware Transformer.
 
 2026-06 improvement notes:
@@ -337,7 +337,7 @@ class BRepRelationTransformerEncoder(nn.Module):
             dist_flat = None
             if return_stats and vg_all is not None:
                 vg = vg_all[offset:offset + n]
-                if vg.dim() == 4 and vg.shape[1] >= 6:  # NCHW after FOVNet.forward permute
+                if vg.dim() == 4 and vg.shape[1] >= 6:  # NCHW after RI-BRT.forward permute
                     dist_flat = (vg[:, 1].reshape(n, -1), vg[:, 4].reshape(n, -1))
             rays = max(1, flat.shape[1])
             for i in range(n):
@@ -377,3 +377,4 @@ class BRepRelationTransformerEncoder(nn.Module):
                     stats[bi, i, :n, 3] = inv_dist
             offset += n
         return rel, stats
+

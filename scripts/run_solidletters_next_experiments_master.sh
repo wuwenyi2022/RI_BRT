@@ -12,3 +12,4 @@ echo "[MASTER] log=$LOG"
   echo "[MASTER] done $(date)"
 } > "$LOG" 2>&1
 
+

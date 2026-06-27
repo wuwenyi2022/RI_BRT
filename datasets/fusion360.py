@@ -22,3 +22,4 @@ class Fusion360(BaseDataset):
             return None
         sample["graph"].ndata["y"] = torch.tensor(label).long()
         return sample
+

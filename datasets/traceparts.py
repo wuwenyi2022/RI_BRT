@@ -20,3 +20,4 @@ class TraceParts(BaseDataset):
         sample = super().load_one_graph(file_path)
         sample["label"] = torch.tensor([CHAR2LABEL[file_path.stem[0]]], dtype=torch.long)
         return sample
+

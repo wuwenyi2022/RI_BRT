@@ -1,7 +1,7 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
 
-# Strong single-dataset 3-seed run for the improved RI-BRepFormer.
+# Strong single-dataset 3-seed run for the improved RI-BRT.
 # Usage from RI-BRT/code on the server:
 #   bash scripts/run_solidletters_ribrt_plus_3seeds.sh /path/to/formal_data
 
@@ -27,7 +27,7 @@ COMMON=(
   --dataset solidletters
   --data_root "$DATA_ROOT"
   --graph_path ri_graphs
-  --backbone fov_brepformer
+  --backbone ribrt
   --tf_layers 4 --tf_heads 4 --tf_hidden 128
   --relation_bias_init local
   --graph_pool max_avg
@@ -46,3 +46,4 @@ for seed in $SEEDS; do
 done
 
 python scripts/summarize_runs.py "$LOGDIR" || true
+

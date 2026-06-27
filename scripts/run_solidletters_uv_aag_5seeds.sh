@@ -18,8 +18,8 @@ METHODS=${METHODS:-"uvnet aagnet uvnet_aug aagnet_aug"}
 COMMON=(--mode train --dataset solidletters --data_root "$DATA_ROOT" --graph_path ri_graphs --batch_size 256 --epochs 64 --patience 64 --num_workers 16 --lr 0.001 --precision bf16-mixed --fast_nondeterministic --bucket_by_nodes --bucket_mult 5)
 echo "[INFO] LOGDIR=$LOGDIR METHODS=$METHODS SEEDS=$SEEDS" | tee "$LOGDIR/README.log"
 # In-project reproductions under the same preprocessed graphs and split:
-# UV-Net: global UV grids + GAT, without FoV ray descriptors and face attributes.
-# AAGNet-style: global UV grids + explicit face attributes + GAT, without FoV ray descriptors.
+# UV-Net: global UV grids + GAT, without visibility ray descriptors and face attributes.
+# AAGNet-style: global UV grids + explicit face attributes + GAT, without visibility ray descriptors.
 method_args(){
   case "$1" in
     uvnet) echo "--backbone gat --global_uv --no_vision --no_face_feat" ;;
@@ -42,4 +42,5 @@ for seed in $SEEDS; do
 done
 python scripts/summarize_main_runs.py "$LOGDIR" | tee "$LOGDIR/summary_final.txt" || true
 echo "[DONE] UV/AAG baselines finished: $LOGDIR"
+
 

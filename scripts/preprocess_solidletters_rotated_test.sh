@@ -20,3 +20,4 @@ python -u preprocessing/preprocess.py \
   --az 12 --el 6 \
   --num_processes "$WORKERS" \
   --skip_existing
+

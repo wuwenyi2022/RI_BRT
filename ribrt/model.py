@@ -1,6 +1,6 @@
-"""FOVNet architecture for B-Rep 3D model learning.
+"""RI-BRT architecture for B-Rep 3D model learning.
 
-Combines vision grids (ray-casting hemispheres), UV-grid surface
+Combines visibility grids (ray-casting hemispheres), UV-grid surface
 parametrizations, and face geometric features for classification
 and per-face segmentation.
 """
@@ -10,8 +10,8 @@ import torch.nn.functional as F
 from torch import nn
 import lightning.pytorch as pl
 import torchmetrics
-import fovnet.encoders as enc
-from fovnet.brt_transformer import BRepRelationTransformerEncoder
+import ribrt.encoders as enc
+from ribrt.brt_transformer import BRepRelationTransformerEncoder
 
 
 class HybridGATBRepFormerEncoder(nn.Module):
@@ -36,7 +36,7 @@ class HybridGATBRepFormerEncoder(nn.Module):
         super().__init__()
         # Explicit local B-rep message passing preserves the strong inductive
         # bias that made the GAT baseline robust, while the following
-        # Transformer can still model long-range topology and FoV visibility.
+        # Transformer can still model long-range topology and visibility.
         self.local_gat = enc.GraphEncoder(in_dim, hidden)
         self.global_brt = BRepRelationTransformerEncoder(
             hidden, out_dim,
@@ -58,7 +58,7 @@ class HybridGATBRepFormerEncoder(nn.Module):
         return self.global_brt(g, local_node_emb)
 
 
-# ── Classification / segmentation heads ─────────────────────────────────────
+# 鈹€鈹€ Classification / segmentation heads 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
 class _MLPHead(nn.Module):
     """Three-layer MLP with BN and dropout."""
 
@@ -82,8 +82,8 @@ class _MLPHead(nn.Module):
         return self.net(x)
 
 
-# ── Core model ──────────────────────────────────────────────────────────────
-class FOVNet(nn.Module):
+# 鈹€鈹€ Core model 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+class RIBRT(nn.Module):
     """Multi-representation B-Rep encoder with optional vision, UV, and face features."""
 
     def __init__(
@@ -132,7 +132,7 @@ class FOVNet(nn.Module):
         self.shared_fc = enc.combination_fc(total_raw, input_graph_dim, bias=False)
         if backbone == "gat":
             self.graph_encoder = enc.GraphEncoder(input_graph_dim, graph_emb_dim)
-        elif backbone in {"transformer", "brt", "ri_brt", "fov_brepformer"}:
+        elif backbone in {"transformer", "brt", "ri_brt", "ribrt"}:
             self.graph_encoder = BRepRelationTransformerEncoder(
                 input_graph_dim, graph_emb_dim,
                 hidden=transformer_hidden,
@@ -147,7 +147,7 @@ class FOVNet(nn.Module):
                 relation_bias_init=relation_bias_init,
                 graph_pool=graph_pool,
             )
-        elif backbone in {"fov_brepformer_hybrid", "hybrid_fov_brepformer"}:
+        elif backbone in {"ribrt_hybrid", "hybrid_ribrt"}:
             self.graph_encoder = HybridGATBRepFormerEncoder(
                 input_graph_dim, graph_emb_dim,
                 hidden=transformer_hidden,
@@ -164,8 +164,8 @@ class FOVNet(nn.Module):
             )
         else:
             raise ValueError(
-                f"Unknown backbone '{backbone}'. Use 'gat', 'fov_brepformer', "
-                "or 'fov_brepformer_hybrid'."
+                f"Unknown backbone '{backbone}'. Use 'gat', 'ribrt', "
+                "or 'ribrt_hybrid'."
             )
         self.clf = _MLPHead(graph_emb_dim, num_classes, dropout)
         self.seg = _MLPHead(2 * graph_emb_dim, num_classes, dropout)
@@ -224,8 +224,8 @@ class FOVNet(nn.Module):
         return self.clf(graph_emb)
 
 
-# ── Lightning wrapper ──────────────────────────────────────────────────────
-class FOVNetModule(pl.LightningModule):
+# 鈹€鈹€ Lightning wrapper 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+class RIBRTModule(pl.LightningModule):
 
     def __init__(self, **kwargs):
         kwargs.pop("weights_only", None)
@@ -236,7 +236,7 @@ class FOVNetModule(pl.LightningModule):
             k: v for k, v in self.hparams.items()
             if k not in ("lr", "train_random_rotation", "label_smoothing", "weight_decay")
         }
-        self.model = FOVNet(**model_kw)
+        self.model = RIBRT(**model_kw)
 
         nc = self.hparams.num_classes
         seg = self.hparams.get("segmentation", False)
@@ -281,3 +281,4 @@ class FOVNetModule(pl.LightningModule):
             lr=self.hparams.lr,
             weight_decay=self.hparams.get("weight_decay", 0.0),
         )
+

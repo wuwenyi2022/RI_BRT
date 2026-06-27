@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Deploy RI-BRT code to a Linux SSH server using Paramiko SFTP.
 
 Usage:
@@ -53,3 +53,4 @@ def main():
     print(f'Uploaded {n} files to {args.user}@{args.host}:{remote}')
     sftp.close(); ssh.close()
 if __name__=='__main__': main()
+

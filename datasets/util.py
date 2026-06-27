@@ -89,3 +89,4 @@ def fractional_sample(file_paths, fraction):
         return file_paths
     k = max(1, int(len(file_paths) * fraction))
     return [file_paths[i] for i in torch.randperm(len(file_paths))[:k].tolist()]
+

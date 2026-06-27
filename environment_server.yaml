@@ -1,4 +1,4 @@
-﻿name: ribrt
+name: ribrt
 channels:
   - pytorch
   - nvidia
@@ -26,3 +26,4 @@ dependencies:
       - wandb
       - rtree
       - trimesh
+

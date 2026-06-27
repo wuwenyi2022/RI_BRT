@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 # Run once on the 3090 server from the RI-BRT/code directory.
@@ -33,3 +33,4 @@ if torch.cuda.is_available():
 print('dgl', dgl.__version__)
 print('lightning', lightning.__version__)
 PY
+

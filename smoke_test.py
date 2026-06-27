@@ -1,5 +1,5 @@
-﻿import torch, dgl
-from fovnet import FOVNet
+import torch, dgl
+from ribrt import RIBRT
 
 def make_g(n):
     src=[]; dst=[]
@@ -19,6 +19,7 @@ def make_g(n):
 
 for backbone in ['gat','transformer']:
     g=dgl.batch([make_g(4), make_g(6)])
-    m=FOVNet(num_classes=3, vision=True, local_uv=True, use_face_feat=True, backbone=backbone, transformer_layers=2, transformer_heads=4, transformer_hidden=64)
+    m=RIBRT(num_classes=3, vision=True, local_uv=True, use_face_feat=True, backbone=backbone, transformer_layers=2, transformer_heads=4, transformer_hidden=64)
     y=m(g)
     print(backbone, y.shape, torch.isfinite(y).all().item())
+
