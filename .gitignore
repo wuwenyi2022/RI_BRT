@@ -1,0 +1,25 @@
+/checkpoints
+/data
+*/__pycache__
+
+# Local/generated artifacts
+__pycache__/
+*.py[cod]
+*.log
+*.pid
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.rel.pt
+.DS_Store
+.vscode/
+
+# Data and experiment outputs
+data/
+logs/
+checkpoints/
+outputs/
+runs/
+wandb/
+lightning_logs/
