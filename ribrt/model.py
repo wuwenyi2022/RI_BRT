@@ -97,6 +97,7 @@ class RIBRT(nn.Module):
         use_joint_bias=False, use_vis_stats=False,
         max_topo_dist=4, relation_bias_init="zero", graph_pool="max",
         token_dropout=0.0, view_dropout=0.0,
+        face_attr_emb_dim=32, face_attr_hidden_dim=64,
     ):
         super().__init__()
         self.vision = vision
@@ -111,10 +112,14 @@ class RIBRT(nn.Module):
         self.backbone = backbone
         self.token_dropout = float(token_dropout)
         self.view_dropout = float(view_dropout)
+        self.face_attr_emb_dim = int(face_attr_emb_dim)
+        self.face_attr_hidden_dim = int(face_attr_hidden_dim)
+        self.use_face_attr_mlp = use_face_feat and backbone != "gat"
 
         # Build encoders and accumulate feature dimensions
         feat_dims = []
         self.ov_encoder = self.iv_encoder = self.surf_encoder = None
+        self.face_attr_encoder = None
 
         if vision and use_ov:
             self.ov_encoder = enc.VisionGridEncoder(vision_az, vision_el, len(ov_channels), vision_emb_dim)
@@ -125,7 +130,20 @@ class RIBRT(nn.Module):
         if use_uv:
             self.surf_encoder = enc.SurfaceEncoder(in_channels=7, output_dims=srf_emb_dim)
             feat_dims.append(srf_emb_dim)
-        if use_face_feat:
+        if use_face_feat and self.use_face_attr_mlp:
+            # Compact CAD face attributes are low-dimensional scalar/categorical
+            # descriptors.  Encoding them with a small MLP before concatenation
+            # puts them in the same learned-token space as UV/visibility
+            # descriptors and avoids feeding raw, differently-scaled values
+            # directly into the Transformer input projection.
+            self.face_attr_encoder = nn.Sequential(
+                nn.LayerNorm(7),
+                nn.Linear(7, self.face_attr_hidden_dim),
+                nn.GELU(),
+                nn.Linear(self.face_attr_hidden_dim, self.face_attr_emb_dim),
+            )
+            feat_dims.append(self.face_attr_emb_dim)
+        elif use_face_feat:
             feat_dims.append(7)
 
         total_raw = sum(feat_dims)
@@ -201,7 +219,14 @@ class RIBRT(nn.Module):
             if self.iv_encoder:
                 parts.append(self.iv_encoder(vg[:, self.iv_channels]))
         if self.use_face_feat and "face_feat" in g.ndata:
-            parts.append(g.ndata["face_feat"][:, :7])
+            face_attr = g.ndata["face_feat"][:, :7]
+            # The 6th compact attribute is the face area in the current
+            # preprocessing pipeline.  Compress its dynamic range before the
+            # learned embedding; other attributes are left unchanged.
+            if self.use_face_attr_mlp and face_attr.shape[1] > 5:
+                face_attr = face_attr.clone()
+                face_attr[:, 5] = torch.log1p(torch.clamp(face_attr[:, 5], min=0.0))
+            parts.append(self.face_attr_encoder(face_attr) if self.use_face_attr_mlp and self.face_attr_encoder is not None else face_attr)
 
         if self.training and self.view_dropout > 0.0 and len(parts) > 1:
             # Descriptor-stream dropout: randomly hides LRF/OV/IV/attr streams
