@@ -31,15 +31,15 @@ COMMON=(--mode test --dataset solidletters --data_root "$DATA_ROOT" --graph_path
 # Checkpoint mapping from the completed interleaved 5-seed run.
 declare -A CKPT
 CKPT[ours_0]=checkpoints/0626/1646/best.ckpt
-CKPT[ribrt_0]=checkpoints/0626/1833/best.ckpt
+CKPT[fovnet_0]=checkpoints/0626/1833/best.ckpt
 CKPT[ours_1]=checkpoints/0626/1933/best.ckpt
-CKPT[ribrt_1]=checkpoints/0626/2119/best.ckpt
+CKPT[fovnet_1]=checkpoints/0626/2119/best.ckpt
 CKPT[ours_2]=checkpoints/0626/2217/best.ckpt
-CKPT[ribrt_2]=checkpoints/0627/0002/best.ckpt
+CKPT[fovnet_2]=checkpoints/0627/0002/best.ckpt
 CKPT[ours_3]=checkpoints/0627/0100/best.ckpt
-CKPT[ribrt_3]=checkpoints/0627/0248/best.ckpt
+CKPT[fovnet_3]=checkpoints/0627/0248/best.ckpt
 CKPT[ours_4]=checkpoints/0627/0346/best.ckpt
-CKPT[ribrt_4]=checkpoints/0627/0528/best.ckpt
+CKPT[fovnet_4]=checkpoints/0627/0528/best.ckpt
 run_test(){
   local method="$1" seed="$2"
   local key="${method}_${seed}"
@@ -53,10 +53,9 @@ run_test(){
 }
 for seed in 0 1 2 3 4; do
   run_test ours "$seed"
-  run_test ribrt "$seed"
+  run_test fovnet "$seed"
   python scripts/summarize_main_runs.py "$LOGDIR" | tee "$LOGDIR/summary_latest.txt" || true
 done
 python scripts/summarize_main_runs.py "$LOGDIR" | tee "$LOGDIR/summary_final.txt" || true
 echo "[DONE] rotated eval finished: $LOGDIR"
-
 

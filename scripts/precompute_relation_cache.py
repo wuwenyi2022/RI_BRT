@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Precompute RI-BRT topology/visibility relation sidecars.
+"""Precompute RI-BRepFormer topology/visibility relation sidecars.
 
 For each DGL graph file ``xxx.bin`` this script writes ``xxx.rel.pt`` with:
   - topo_rel: uint8 [N,N], shortest-path bins 0..max_topo_dist
@@ -126,4 +126,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

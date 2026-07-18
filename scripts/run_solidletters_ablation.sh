@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 set -euo pipefail
 
 # Minimal ablation suite for paper claims. Default: one seed for fast model selection.
@@ -26,13 +26,12 @@ run () {
   python -u main.py --mode train --seed "$SEED" "${base[@]}" "$@" 2>&1 | tee "$LOGDIR/${name}.log"
 }
 
-run full_plus --backbone ribrt --joint_bias --vis_stats_bias --view_dropout 0.05 --token_dropout 0.03
-run no_vis_stats --backbone ribrt --joint_bias --view_dropout 0.05 --token_dropout 0.03
-run no_joint --backbone ribrt --vis_stats_bias --view_dropout 0.05 --token_dropout 0.03
-run no_vis --backbone ribrt --no_vis_bias --view_dropout 0.05 --token_dropout 0.03
-run no_topo --backbone ribrt --no_topo_bias --joint_bias --vis_stats_bias --view_dropout 0.05 --token_dropout 0.03
-run vanilla_tf --backbone ribrt --no_topo_bias --no_vis_bias --view_dropout 0.05 --token_dropout 0.03
-run gat_backbone --backbone gat --graph_pool max
+run full_plus --backbone fov_brepformer --joint_bias --vis_stats_bias --view_dropout 0.05 --token_dropout 0.03
+run no_vis_stats --backbone fov_brepformer --joint_bias --view_dropout 0.05 --token_dropout 0.03
+run no_joint --backbone fov_brepformer --vis_stats_bias --view_dropout 0.05 --token_dropout 0.03
+run no_vis --backbone fov_brepformer --no_vis_bias --view_dropout 0.05 --token_dropout 0.03
+run no_topo --backbone fov_brepformer --no_topo_bias --joint_bias --vis_stats_bias --view_dropout 0.05 --token_dropout 0.03
+run vanilla_tf --backbone fov_brepformer --no_topo_bias --no_vis_bias --view_dropout 0.05 --token_dropout 0.03
+run fov_gat --backbone gat --graph_pool max
 
 python scripts/summarize_runs.py "$LOGDIR" || true
-

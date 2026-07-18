@@ -4,8 +4,8 @@ from .base import BaseDataset
 from .solidletters import SolidLetters
 from .fusion360 import Fusion360
 from .mfcad import MFCAD
+from .mfinstseg import MFInstSeg
 from .traceparts import TraceParts
 from .bendfm import BenDFM
 
-__all__ = ["BaseDataset", "SolidLetters", "Fusion360", "MFCAD", "TraceParts", "BenDFM"]
-
+__all__ = ["BaseDataset", "SolidLetters", "Fusion360", "MFCAD", "MFInstSeg", "TraceParts", "BenDFM"]

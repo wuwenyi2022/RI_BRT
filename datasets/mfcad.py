@@ -10,4 +10,3 @@ class MFCAD(BaseDataset):
 
     def __init__(self, root_dir, center_and_scale=False, random_rotate=False, char2label=None):
         super().__init__(root_dir, center_and_scale, random_rotate, char2label)
-

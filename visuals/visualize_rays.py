@@ -793,4 +793,3 @@ if __name__ == "__main__":
                 distance_grid_opposite, 
                 num_elev, num_azim
             )
-

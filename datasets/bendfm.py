@@ -27,4 +27,3 @@ class BenDFM(BaseDataset):
         sample = super().load_one_graph(file_path)
         sample["label"] = torch.tensor([_get_label(file_path)], dtype=torch.long)
         return sample
-

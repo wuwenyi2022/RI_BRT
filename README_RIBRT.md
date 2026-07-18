@@ -5,7 +5,7 @@ This document summarizes the RI-BRT-specific components in this repository.
 ## Core components
 
 - `ribrt/model.py`: multi-stream B-Rep encoder and Lightning module.
-- `ribrt/brt_transformer.py`: relation-aware Transformer with topology and visibility attention biases.
+- `ribrt/brt_transformer.py`: relation-aware Transformer with factorized topology/visibility biases and their 20-state joint interaction.
 - `ribrt/encoders.py`: surface, visibility-grid, and graph encoders.
 - `preprocessing/`: STEP-to-graph preprocessing, local-reference-frame surface grids, visibility grids, face attributes, and relation-cache utilities.
 

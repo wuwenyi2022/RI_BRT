@@ -53,4 +53,3 @@ def main():
     print(f'Uploaded {n} files to {args.user}@{args.host}:{remote}')
     sftp.close(); ssh.close()
 if __name__=='__main__': main()
-

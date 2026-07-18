@@ -10,8 +10,16 @@ class Fusion360(BaseDataset):
     def num_classes():
         return 8
 
-    def __init__(self, root_dir, center_and_scale=False, random_rotate=False, char2label=None):
-        super().__init__(root_dir, center_and_scale, random_rotate, char2label)
+    def __init__(
+        self, root_dir, center_and_scale=False, random_rotate=False, char2label=None,
+        cache_graphs=False, relation_cache=False,
+    ):
+        # seg_path must be available before optional BaseDataset cache loading.
+        self.seg_path = None
+        super().__init__(
+            root_dir, center_and_scale, random_rotate, char2label,
+            cache_graphs=cache_graphs, relation_cache=relation_cache,
+        )
         self.seg_path = self.path.parent.parent / "seg"
 
     def load_one_graph(self, file_path):
@@ -22,4 +30,3 @@ class Fusion360(BaseDataset):
             return None
         sample["graph"].ndata["y"] = torch.tensor(label).long()
         return sample
-

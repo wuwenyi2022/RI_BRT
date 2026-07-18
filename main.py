@@ -31,18 +31,19 @@ from torch.utils.data import DataLoader, Sampler
 
 from ribrt import RIBRTModule
 
-# 鈹€鈹€ Dataset registry 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Dataset registry ────────────────────────────────────────────────────────
 DATASET_REGISTRY = {
     "solidletters": ("datasets.solidletters", "SolidLetters", "data/solidletters"),
     "traceparts":   ("datasets.traceparts",   "TraceParts",   "data/traceparts"),
     "fusion360":    ("datasets.fusion360",     "Fusion360",    "data/fusion360"),
     "mfcad++":      ("datasets.mfcad",         "MFCAD",        "data/mfcad++"),
+    "mfinstseg":     ("datasets.mfinstseg",     "MFInstSeg",    "data/MFInstSeg"),
 }
 
-SEGMENTATION_DATASETS = {"fusion360", "mfcad++"}
+SEGMENTATION_DATASETS = {"fusion360", "mfcad++", "mfinstseg"}
 
 
-# 鈹€鈹€ Environment 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Environment ─────────────────────────────────────────────────────────────
 def setup_environment(seed: int, deterministic: bool = True):
     """Configure training environment.
 
@@ -210,7 +211,7 @@ def _get_node_counts(ds):
     return counts
 
 
-# 鈹€鈹€ Data loading 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Data loading ────────────────────────────────────────────────────────────
 def _load_dataset_class(name: str):
     if name not in DATASET_REGISTRY:
         raise ValueError(f"Unknown dataset: {name}. Choose from {list(DATASET_REGISTRY)}")
@@ -222,12 +223,13 @@ def _make_paths(dataset: str, graph_path: str, data_root: str = None):
     root = DATASET_REGISTRY[dataset][2]
     if data_root:
         # Keep original registry names but allow experiments to point at an
-        # external dataset collection, e.g. D:\浠ｇ爜鍚堥泦\C_key_dataset.
+        # external dataset collection, e.g. D:\代码合集\C_key_dataset.
         name_map = {
             "solidletters": "solidletters",
             "traceparts": "traceparts",
             "fusion360": "FUSION360",
             "mfcad++": "MFCAD_dataset",
+            "mfinstseg": "MFInstSeg",
         }
         base = Path(data_root)
         preferred = base / name_map.get(dataset, dataset)
@@ -239,6 +241,7 @@ def _make_paths(dataset: str, graph_path: str, data_root: str = None):
             "traceparts": ["traceparts", "TraceParts"],
             "fusion360": ["FUSION360", "fusion360", "Fusion360"],
             "mfcad++": ["MFCAD_dataset", "MFCAD++", "mfcad++"],
+            "mfinstseg": ["MFInstSeg", "mfinstseg", "MFInstseg"],
         }
         root_path = preferred
         if not root_path.exists():
@@ -271,8 +274,10 @@ def get_dataloaders(cfg):
     if cfg.NUM_TRAIN_SAMPLES is not None:
         train_ds = _subsample_train(train_ds, Dataset, paths["train"], char2label, cfg)
 
+    fixed_rotation = bool(os.environ.get("SO3_ROTATION_MATRIX"))
     test_ds = Dataset(
         root_dir=paths["test"], char2label=char2label,
+        random_rotate=fixed_rotation,
         cache_graphs=cache, relation_cache=relation_cache,
     )
     test_rot_path = Path(paths["test_rotated"])
@@ -344,7 +349,7 @@ def _subsample_train(train_ds, Dataset, path_train, char2label, cfg):
     return new_ds
 
 
-# 鈹€鈹€ Evaluation 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Evaluation ──────────────────────────────────────────────────────────────
 def test_model(model, loader, name: str, cfg):
     """Run inference and print metrics."""
     model.eval()
@@ -379,7 +384,7 @@ def test_model(model, loader, name: str, cfg):
         print(f"{name} Mean IoU: {np.nanmean(ious):.4f}")
 
 
-# 鈹€鈹€ CLI 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── CLI ─────────────────────────────────────────────────────────────────────
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--mode", choices=["train", "test"], default="train")
@@ -402,12 +407,13 @@ def parse_args():
     p.add_argument("--no_uv", action="store_true")
     p.add_argument("--no_face_feat", action="store_true")
     p.add_argument("--global_uv", action="store_true")
+    p.add_argument("--topology_only", action="store_true", help="Use a learnable constant node token and remove all face descriptors for topology-only ablation")
     p.add_argument("--wandb", action="store_true")
     p.add_argument("--data_root", type=str, default=None,
                    help="Optional external dataset root containing dataset folders")
     p.add_argument("--backbone", choices=[
-        "gat", "transformer", "ri_brt", "ribrt",
-        "ribrt_hybrid", "hybrid_ribrt",
+        "gat", "transformer", "ri_brt", "ribrt", "fov_brepformer",
+        "ribrt_hybrid", "hybrid_ribrt", "fov_brepformer_hybrid", "hybrid_fov_brepformer",
     ],
                    default="gat", help="Graph/global encoder backbone")
     p.add_argument("--tf_layers", type=int, default=4)
@@ -423,7 +429,7 @@ def parse_args():
     p.add_argument("--vis_stats_bias", action="store_true",
                    help="Enable continuous ray hit-count / distance visibility attention bias")
     p.add_argument("--relation_bias_init", choices=["zero", "local"], default="zero",
-                   help="Initialize relation attention biases with zeros or mild local/visibility priors")
+                   help="Initialize relation attention biases with zeros or mild local/FoV priors")
     p.add_argument("--graph_pool", choices=["max", "max_avg"], default="max",
                    help="Graph readout for Transformer backbones")
     p.add_argument("--token_dropout", type=float, default=0.0,
@@ -457,7 +463,7 @@ def parse_args():
     return p.parse_args()
 
 
-# 鈹€鈹€ Main 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Main ────────────────────────────────────────────────────────────────────
 def main():
     args = parse_args()
 
@@ -476,6 +482,7 @@ def main():
         VISION=not args.no_vision, USE_OV=not args.no_ov, USE_IV=not args.no_iv,
         USE_UV=not args.no_uv, LOCAL_UV=not args.global_uv,
         USE_FACE_FEAT=not args.no_face_feat, VISION_AZ=args.az, VISION_EL=args.el,
+        TOPOLOGY_ONLY=args.topology_only,
         WANDB=args.wandb,
         DATA_ROOT=args.data_root,
         BACKBONE=args.backbone,
@@ -519,6 +526,7 @@ def main():
         max_topo_dist=cfg.MAX_TOPO_DIST,
         relation_bias_init=cfg.RELATION_BIAS_INIT, graph_pool=cfg.GRAPH_POOL,
         token_dropout=cfg.TOKEN_DROPOUT, view_dropout=cfg.VIEW_DROPOUT,
+        topology_only=cfg.TOPOLOGY_ONLY,
         label_smoothing=cfg.LABEL_SMOOTHING, weight_decay=cfg.WEIGHT_DECAY,
     ).to(device)
 
@@ -535,7 +543,7 @@ def main():
         print(f"[INFO] Initializing training weights from checkpoint: {cfg.CKPT_PATH}")
         model = RIBRTModule.load_from_checkpoint(cfg.CKPT_PATH, weights_only=True).to(device)
 
-    # 鈹€鈹€ Training 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+    # ── Training ────────────────────────────────────────────────────────
     ts = time.strftime("%m%d/%H%M")
     run_path = Path("checkpoints") / ts
     run_path.mkdir(parents=True, exist_ok=True)
@@ -580,11 +588,11 @@ def main():
 
 def _print_config(cfg):
     print(f"\n{'='*70}")
-    print(f"RI-BRT 鈥?{cfg.DATASET} 鈥?{'TEST' if cfg.TEST_ONLY else 'TRAIN'}")
+    print(f"RI-BRT — {cfg.DATASET} — {'TEST' if cfg.TEST_ONLY else 'TRAIN'}")
     print(f"{'='*70}")
     print(f"  seed={cfg.SEED}  batch={cfg.BATCH_SIZE}  lr={cfg.LEARNING_RATE}  epochs={cfg.EPOCHS}")
     print(f"  vision={cfg.VISION} (az={cfg.VISION_AZ} el={cfg.VISION_EL} ov={cfg.USE_OV} iv={cfg.USE_IV})")
-    print(f"  uv={cfg.USE_UV} (local={cfg.LOCAL_UV})  face_feat={cfg.USE_FACE_FEAT}")
+    print(f"  uv={cfg.USE_UV} (local={cfg.LOCAL_UV})  face_feat={cfg.USE_FACE_FEAT} topology_only={cfg.TOPOLOGY_ONLY}")
     print(f"  backbone={cfg.BACKBONE} tf_layers={cfg.TF_LAYERS} tf_heads={cfg.TF_HEADS} "
           f"topo_bias={cfg.USE_TOPO_BIAS} vis_bias={cfg.USE_VIS_BIAS}")
     print(f"  joint_bias={cfg.USE_JOINT_BIAS} vis_stats_bias={cfg.USE_VIS_STATS_BIAS}")
@@ -622,4 +630,3 @@ if __name__ == "__main__":
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-

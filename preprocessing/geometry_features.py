@@ -32,9 +32,9 @@ def _as_topods(entity) -> TopoDS_Shape:
     return entity.topods_shape() if hasattr(entity, "topods_shape") else entity
 
 
-# 鈹€鈹€ Solid scaling 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Solid scaling ───────────────────────────────────────────────────────────
 def scale_solid_to_unit_box(solid):
-    """Scale solid to [-1,1]鲁 centered at origin."""
+    """Scale solid to [-1,1]³ centered at origin."""
     from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
     from OCC.Core.gp import gp_Pnt, gp_Trsf, gp_Vec
     from occwl.solid import Solid
@@ -48,7 +48,7 @@ def scale_solid_to_unit_box(solid):
     return Solid(BRepBuilderAPI_Transform(shape1, t2, True).Shape(), allow_compound=True)
 
 
-# 鈹€鈹€ Label extraction 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Label extraction ────────────────────────────────────────────────────────
 def extract_step_face_labels(file_path: str) -> list:
     """Extract integer face labels from STEP ADVANCED_FACE entities."""
     import re
@@ -62,7 +62,7 @@ def extract_step_face_labels(file_path: str) -> list:
         return []
 
 
-# 鈹€鈹€ Face attributes 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Face attributes ─────────────────────────────────────────────────────────
 def extract_face_attributes(face, attr_list: List[str], points=None, solid_bbox_diag=None) -> List[float]:
     """Extract geometric attributes (surface type, area, etc.) from a B-Rep face."""
     n_out = sum(3 if a == "FaceCentroidAttribute" else 1 for a in attr_list)
@@ -141,7 +141,7 @@ def extract_face_attributes(face, attr_list: List[str], points=None, solid_bbox_
     return result
 
 
-# 鈹€鈹€ Vision features 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Vision features ─────────────────────────────────────────────────────────
 def extract_face_vision_features(
     shape, num_elev=12, num_azim=12, max_dist=None,
     center=None, axes=None, ray_caster=None, return_face_ids=False,
@@ -175,7 +175,7 @@ def extract_face_vision_features(
     return vision
 
 
-# 鈹€鈹€ Local coordinate frame 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Local coordinate frame ──────────────────────────────────────────────────
 def compute_local_frame(
     face_shape, points=None, mask=None, uv_points=None,
     num_u=10, num_v=10, file_path=None, untrimmed_center=False,
@@ -226,7 +226,7 @@ def compute_local_frame(
     return center, np.stack([x, y, z], axis=1), orig_center
 
 
-# 鈹€鈹€ Single-face processor  鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Single-face processor  ───────────────────────────────
 def process_single_face(args):
     """Process one face: UV grid, attributes, vision grid, local frame."""
     (
@@ -299,4 +299,3 @@ def process_single_face(args):
             print(f"Vision error face {face_idx}: {e}")
 
     return r
-

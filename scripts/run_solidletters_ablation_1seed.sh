@@ -15,25 +15,25 @@ LOGDIR=${LOGDIR:-logs/solidletters_ablation_1seed_$(date +%Y%m%d_%H%M%S)}
 mkdir -p "$LOGDIR"
 SEED=${SEED:-0}
 COMMON=(--mode train --seed "$SEED" --dataset solidletters --data_root "$DATA_ROOT" --graph_path ri_graphs --batch_size 256 --epochs 64 --patience 64 --num_workers 12 --lr 0.001 --precision bf16-mixed --fast_nondeterministic --bucket_by_nodes --bucket_mult 5)
-FULL=(--backbone ribrt --tf_layers 4 --tf_heads 4 --tf_hidden 128 --relation_bias_init local --graph_pool max_avg --joint_bias --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000)
+FULL=(--backbone fov_brepformer --tf_layers 4 --tf_heads 4 --tf_hidden 128 --relation_bias_init local --graph_pool max_avg --joint_bias --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000)
 echo "[INFO] LOGDIR=$LOGDIR SEED=$SEED" | tee "$LOGDIR/README.log"
 variant_args(){
   case "$1" in
     full) echo "${FULL[*]}" ;;
     desc_no_lrf_uv) echo "${FULL[*]} --no_uv" ;;
-    desc_no_visibility) echo "${FULL[*]} --no_vision" ;;
+    desc_no_fov) echo "${FULL[*]} --no_vision" ;;
     desc_no_ov) echo "${FULL[*]} --no_ov" ;;
     desc_no_iv) echo "${FULL[*]} --no_iv" ;;
     desc_no_face_feat) echo "${FULL[*]} --no_face_feat" ;;
-    rel_no_bias) echo "--backbone ribrt --tf_layers 4 --tf_heads 4 --tf_hidden 128 --graph_pool max_avg --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000 --no_topo_bias --no_vis_bias" ;;
-    rel_topo_only) echo "--backbone ribrt --tf_layers 4 --tf_heads 4 --tf_hidden 128 --relation_bias_init local --graph_pool max_avg --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000 --no_vis_bias" ;;
-    rel_vis_only) echo "--backbone ribrt --tf_layers 4 --tf_heads 4 --tf_hidden 128 --relation_bias_init local --graph_pool max_avg --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000 --no_topo_bias" ;;
-    rel_no_joint) echo "--backbone ribrt --tf_layers 4 --tf_heads 4 --tf_hidden 128 --relation_bias_init local --graph_pool max_avg --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000" ;;
+    rel_no_bias) echo "--backbone fov_brepformer --tf_layers 4 --tf_heads 4 --tf_hidden 128 --graph_pool max_avg --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000 --no_topo_bias --no_vis_bias" ;;
+    rel_topo_only) echo "--backbone fov_brepformer --tf_layers 4 --tf_heads 4 --tf_hidden 128 --relation_bias_init local --graph_pool max_avg --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000 --no_vis_bias" ;;
+    rel_vis_only) echo "--backbone fov_brepformer --tf_layers 4 --tf_heads 4 --tf_hidden 128 --relation_bias_init local --graph_pool max_avg --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000 --no_topo_bias" ;;
+    rel_no_joint) echo "--backbone fov_brepformer --tf_layers 4 --tf_heads 4 --tf_hidden 128 --relation_bias_init local --graph_pool max_avg --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0 --relation_cache --max_batch_tokens 2500000" ;;
     rel_gat_backbone) echo "--backbone gat --view_dropout 0.05 --token_dropout 0.03 --label_smoothing 0.03 --weight_decay 0.0001 --grad_clip 1.0" ;;
     *) echo "unknown variant $1" >&2; exit 2 ;;
   esac
 }
-VARIANTS=${VARIANTS:-"full desc_no_lrf_uv desc_no_visibility desc_no_ov desc_no_iv desc_no_face_feat rel_no_bias rel_topo_only rel_vis_only rel_no_joint rel_gat_backbone"}
+VARIANTS=${VARIANTS:-"full desc_no_lrf_uv desc_no_fov desc_no_ov desc_no_iv desc_no_face_feat rel_no_bias rel_topo_only rel_vis_only rel_no_joint rel_gat_backbone"}
 run_one(){
   local v=$1 log="$LOGDIR/${v}.log"
   if [ -f "$log" ] && grep -q 'test Accuracy:' "$log"; then echo "[SKIP] $log"; return; fi
@@ -45,5 +45,4 @@ run_one(){
 for v in $VARIANTS; do run_one "$v"; done
 python scripts/summarize_main_runs.py "$LOGDIR" | tee "$LOGDIR/summary_final.txt" || true
 echo "[DONE] ablations finished: $LOGDIR"
-
 

@@ -74,4 +74,3 @@ def main():
     print('[ROT-GRAPH] done', counts)
     if counts.get('err',0): raise SystemExit(1)
 if __name__ == '__main__': main()
-

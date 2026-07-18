@@ -1,6 +1,8 @@
 """Utility functions: bounding-box, centering/scaling, rotation, file listing."""
 
 import pathlib
+import json
+import os
 import numpy as np
 import torch
 
@@ -26,7 +28,13 @@ def center_and_scale_uvgrid(inp: torch.Tensor, return_center_scale=False):
 
 
 def get_random_rotation_matrix():
-    """Random 3D rotation via axis-angle (Rodrigues)."""
+    """Return a fixed manifest rotation when requested, else a random rotation."""
+    fixed = os.environ.get("SO3_ROTATION_MATRIX")
+    if fixed:
+        R = torch.tensor(json.loads(fixed), dtype=torch.float32)
+        if R.shape != (3, 3):
+            raise ValueError("SO3_ROTATION_MATRIX must encode a 3x3 matrix")
+        return R
     axis = torch.randn(3, dtype=torch.float32)
     axis /= axis.norm()
     theta = torch.rand(1, dtype=torch.float32) * 2 * np.pi
@@ -89,4 +97,3 @@ def fractional_sample(file_paths, fraction):
         return file_paths
     k = max(1, int(len(file_paths) * fraction))
     return [file_paths[i] for i in torch.randperm(len(file_paths))[:k].tolist()]
-

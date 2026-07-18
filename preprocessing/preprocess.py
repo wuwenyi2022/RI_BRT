@@ -1,4 +1,4 @@
-"""RI-BRT feature extraction 鈥?STEP 鈫?DGL graph pipeline."""
+"""RI-BRT feature extraction: STEP to DGL graph pipeline."""
 
 import argparse
 import contextlib
@@ -41,14 +41,14 @@ try:
 except ImportError:
     from preprocessing.ray_casting import MeshRayCaster, HAS_TRIMESH, HAS_PYEMBREE
 
-# 鈹€鈹€ Global settings 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Global settings ─────────────────────────────────────────────────────────
 np.set_printoptions(precision=3)
 torch.set_printoptions(precision=3, sci_mode=False)
 torch.set_num_threads(1)
 np.seterr(all="ignore")
 warnings.filterwarnings("ignore")
 
-ANGLE_TOLERANCE_RADS = 0.0872664626  # 5掳
+ANGLE_TOLERANCE_RADS = 0.0872664626  # 5°
 
 DEFAULT_FACE_ATTRIBUTES = [
     "Plane", "Cylinder", "Cone", "SphereFaceAttribute", "TorusFaceAttribute",
@@ -81,7 +81,7 @@ SOLIDLETTERS_INVALID_FONTS = frozenset([
 ])
 
 
-# 鈹€鈹€ Config dataclass 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Config dataclass ────────────────────────
 @dataclass
 class ProcessingConfig:
     """Shared config passed through the processing pipeline."""
@@ -104,7 +104,7 @@ class ProcessingConfig:
     edge_attr_list: List[str] = field(default_factory=lambda: list(DEFAULT_EDGE_ATTRIBUTES))
 
 
-# 鈹€鈹€ Helpers 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Helpers ──────────────────────────────────────────────────────────────────
 @contextlib.contextmanager
 def _suppress_fd():
     """Suppress C-level stdout/stderr."""
@@ -129,7 +129,7 @@ def _edge_convexity(edge_topods, faces: List[Face]) -> Optional[EdgeConvexity]:
     except Exception:
         return None
 
-# 鈹€鈹€ Edge attributes 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Edge attributes ─────────────────────────────────────────────────────────
 def extract_aag_edge_attributes(edge, attr_list: List[str], topo_exp) -> List[float]:
     if edge is None or not attr_list or topo_exp is None:
         return [0.0] * len(attr_list)
@@ -214,7 +214,7 @@ def compute_edge_uv_grids(edge, faces: List[Face], n_samples: int) -> np.ndarray
     return np.concatenate([ed.points, ed.tangents, ed.left_normals, ed.right_normals], axis=1).astype(np.float32)
 
 
-# 鈹€鈹€ Graph building 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Graph building ──────────────────────────────────────────────────────────
 def build_graph(file_path, solid: Solid, cfg: ProcessingConfig) -> Optional[dgl.DGLGraph]:
     """Build a DGL face-adjacency graph from a CAD solid."""
     try:
@@ -318,7 +318,7 @@ def build_graph(file_path, solid: Solid, cfg: ProcessingConfig) -> Optional[dgl.
     return dg
 
 
-# 鈹€鈹€ File processing 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── File processing ─────────────────────────────────────────────────────────
 def _save_graph(graph, path, compress):
     if compress:
         if "vision_grids" in graph.ndata:
@@ -349,7 +349,7 @@ def _random_rotation(file_path):
 
 
 def process_single_file(file_path, output_dir, cfg: ProcessingConfig) -> Optional[dgl.DGLGraph]:
-    """Process one STEP file 鈫?DGL graph saved to disk."""
+    """Process one STEP file → DGL graph saved to disk."""
     try:
         compound = Compound.load_from_step(file_path)
         solids = list(compound.solids())
@@ -383,7 +383,7 @@ def process_single_file(file_path, output_dir, cfg: ProcessingConfig) -> Optiona
         return None
 
 def _process_wrapper(args):
-    """Multiprocessing wrapper 鈥?unpacks (file, outdir, cfg)."""
+    """Multiprocessing wrapper — unpacks (file, outdir, cfg)."""
     f, outdir, cfg = args
     try:
         process_single_file(f, outdir, cfg)
@@ -392,7 +392,7 @@ def _process_wrapper(args):
         print(f"Error {f.name}: {e}")
         return False, f.name, str(e)
 
-# 鈹€鈹€ Batch processing 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Batch processing ────────────────────────────────────────────────────────
 def _discover_step_files(input_dir, dataset):
     """Find STEP files, applying dataset-specific filtering."""
     exts = ["*.stp", "*.step", "*.STP", "*.STEP"]
@@ -464,9 +464,9 @@ def process_multiple_files(
     return [], errors
 
 
-# 鈹€鈹€ CLI 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── CLI ──────────────────────────────────────────────────────────────────────
 def parse_args():
-    p = argparse.ArgumentParser(description="STEP 鈫?DGL graph feature extraction")
+    p = argparse.ArgumentParser(description="STEP → DGL graph feature extraction")
     p.add_argument("--dataset", default="mfcad++")
     p.add_argument("--folder", default="graphs")
     p.add_argument("--data_dir", default=None)
@@ -537,4 +537,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

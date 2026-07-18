@@ -1,4 +1,4 @@
-"""Feature encoders for RI-BRT: visibility grids, UV surfaces, and graph backbones."""
+"""Feature encoders for RI-BRT: visibility grids, UV surfaces, and graph baselines."""
 
 import torch
 import torch.nn.functional as F
@@ -7,7 +7,7 @@ from dgl.nn.pytorch.glob import MaxPooling
 from dgl.nn.pytorch import GATConv
 
 
-# 鈹€鈹€ Building blocks 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Building blocks ─────────────────────────────────────────────────────────
 def _conv2d(in_c, out_c, ks, padding=0, bias=False, drop=0.0):
     return nn.Sequential(
         nn.Conv2d(in_c, out_c, kernel_size=ks, padding=padding, bias=bias),
@@ -32,7 +32,7 @@ def _kaiming_init(module):
             if m.bias is not None:
                 m.bias.data.zero_()
 
-# 鈹€鈹€ Surface encoder (2-D UV grid) 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Surface encoder (2-D UV grid) ──────────────────────────────────────────
 class SurfaceEncoder(nn.Module):
     def __init__(self, in_channels=7, output_dims=64):
         super().__init__()
@@ -48,7 +48,7 @@ class SurfaceEncoder(nn.Module):
         x = self.conv3(self.conv2(self.conv1(x)))
         return self.fc(self.pool(x).flatten(1))
 
-# 鈹€鈹€ Vision-grid encoder 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Vision-grid encoder ───────────────────────────────────────
 class VisionGridEncoder(nn.Module):
     def __init__(self, input_az=12, input_el=6, in_channels=3, output_dims=128):
         super().__init__()
@@ -72,7 +72,7 @@ class VisionGridEncoder(nn.Module):
             x = F.relu(bn(conv(x)))
         return self.fc(self.pool(x).flatten(1))
 
-# 鈹€鈹€ Graph encoder (GAT) 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Graph encoder (GAT) ────────────────────────────────────────────────────
 class GraphEncoder(nn.Module):
     def __init__(self, in_dim, out_dim, hidden=64, n_layers=3, n_heads=4,
                  feat_drop=0, attn_drop=0, residual=True):
@@ -97,4 +97,3 @@ class GraphEncoder(nn.Module):
             h = layer(g, h)
             h = h.flatten(1) if h.dim() == 3 else h
         return h, self.pool(g, h)
-

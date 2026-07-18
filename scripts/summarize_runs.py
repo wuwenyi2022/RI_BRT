@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 import re, sys, pathlib, statistics as st
 root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'logs')
 pat_test = re.compile(r'(?P<name>test(?:_rotated)?) Accuracy: (?P<acc>[0-9.]+)')
@@ -14,4 +14,3 @@ for k, arr in sorted(vals.items()):
         print(f'{k}: {arr[0]:.4f} (n=1)')
     else:
         print(f'{k}: {st.mean(arr):.4f} ± {st.pstdev(arr):.4f} (n={len(arr)}) values={arr}')
-

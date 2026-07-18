@@ -28,8 +28,12 @@ python main.py --mode train --dataset solidletters --graph_path ri_graphs --back
 - `--backbone ribrt_hybrid`: local graph encoder followed by relation-aware Transformer.
 - `--no_topo_bias`: disable B-Rep topology relation bias.
 - `--no_vis_bias`: disable visibility relation bias.
+- `--joint_bias`: add the 20-state topology--visibility interaction bias.
+- `--topology_only`: replace face descriptors with a learned constant token for controlled ablation.
 - `--no_uv`, `--no_ov`, `--no_iv`, `--no_face_feat`: descriptor ablations.
 - `--relation_cache`: load precomputed topology/visibility relation sidecars.
+
+Supported task loaders include SolidLetters, Fusion360 Gallery, MFCAD++, and MFInstSeg.
 
 ## Notes
 

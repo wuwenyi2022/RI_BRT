@@ -1,6 +1,6 @@
-"""RI-BRT architecture for B-Rep 3D model learning.
+"""RI-BRT architecture for rotation-invariant B-Rep learning.
 
-Combines visibility grids (ray-casting hemispheres), UV-grid surface
+Combines vision grids (ray-casting hemispheres), UV-grid surface
 parametrizations, and face geometric features for classification
 and per-face segmentation.
 """
@@ -36,7 +36,7 @@ class HybridGATBRepFormerEncoder(nn.Module):
         super().__init__()
         # Explicit local B-rep message passing preserves the strong inductive
         # bias that made the GAT baseline robust, while the following
-        # Transformer can still model long-range topology and visibility.
+        # Transformer can still model long-range topology and FoV visibility.
         self.local_gat = enc.GraphEncoder(in_dim, hidden)
         self.global_brt = BRepRelationTransformerEncoder(
             hidden, out_dim,
@@ -58,7 +58,7 @@ class HybridGATBRepFormerEncoder(nn.Module):
         return self.global_brt(g, local_node_emb)
 
 
-# 鈹€鈹€ Classification / segmentation heads 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Classification / segmentation heads ─────────────────────────────────────
 class _MLPHead(nn.Module):
     """Three-layer MLP with BN and dropout."""
 
@@ -82,7 +82,7 @@ class _MLPHead(nn.Module):
         return self.net(x)
 
 
-# 鈹€鈹€ Core model 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Core model ──────────────────────────────────────────────────────────────
 class RIBRT(nn.Module):
     """Multi-representation B-Rep encoder with optional vision, UV, and face features."""
 
@@ -98,8 +98,16 @@ class RIBRT(nn.Module):
         max_topo_dist=4, relation_bias_init="zero", graph_pool="max",
         token_dropout=0.0, view_dropout=0.0,
         face_attr_emb_dim=32, face_attr_hidden_dim=64,
+        topology_only=False,
     ):
         super().__init__()
+        self.topology_only = bool(topology_only)
+        if self.topology_only:
+            vision = False
+            use_uv = False
+            use_ov = False
+            use_iv = False
+            use_face_feat = False
         self.vision = vision
         self.ov_channels = list(ov_channels)
         self.iv_channels = list(iv_channels)
@@ -131,11 +139,6 @@ class RIBRT(nn.Module):
             self.surf_encoder = enc.SurfaceEncoder(in_channels=7, output_dims=srf_emb_dim)
             feat_dims.append(srf_emb_dim)
         if use_face_feat and self.use_face_attr_mlp:
-            # Compact CAD face attributes are low-dimensional scalar/categorical
-            # descriptors.  Encoding them with a small MLP before concatenation
-            # puts them in the same learned-token space as UV/visibility
-            # descriptors and avoids feeding raw, differently-scaled values
-            # directly into the Transformer input projection.
             self.face_attr_encoder = nn.Sequential(
                 nn.LayerNorm(7),
                 nn.Linear(7, self.face_attr_hidden_dim),
@@ -147,10 +150,18 @@ class RIBRT(nn.Module):
             feat_dims.append(7)
 
         total_raw = sum(feat_dims)
-        self.shared_fc = enc.combination_fc(total_raw, input_graph_dim, bias=False)
+        if total_raw > 0:
+            self.shared_fc = enc.combination_fc(total_raw, input_graph_dim, bias=False)
+            self.dummy_node = None
+        else:
+            # Topology-only ablation: all face descriptors are removed and every
+            # face starts from the same learnable token. The model can only
+            # exploit graph connectivity and relation/visibility biases.
+            self.shared_fc = None
+            self.dummy_node = nn.Parameter(torch.zeros(1, input_graph_dim))
         if backbone == "gat":
             self.graph_encoder = enc.GraphEncoder(input_graph_dim, graph_emb_dim)
-        elif backbone in {"transformer", "brt", "ri_brt", "ribrt"}:
+        elif backbone in {"transformer", "brt", "ri_brt", "ribrt", "fov_brepformer"}:
             self.graph_encoder = BRepRelationTransformerEncoder(
                 input_graph_dim, graph_emb_dim,
                 hidden=transformer_hidden,
@@ -165,7 +176,7 @@ class RIBRT(nn.Module):
                 relation_bias_init=relation_bias_init,
                 graph_pool=graph_pool,
             )
-        elif backbone in {"ribrt_hybrid", "hybrid_ribrt"}:
+        elif backbone in {"ribrt_hybrid", "hybrid_ribrt", "fov_brepformer_hybrid", "hybrid_fov_brepformer"}:
             self.graph_encoder = HybridGATBRepFormerEncoder(
                 input_graph_dim, graph_emb_dim,
                 hidden=transformer_hidden,
@@ -220,9 +231,8 @@ class RIBRT(nn.Module):
                 parts.append(self.iv_encoder(vg[:, self.iv_channels]))
         if self.use_face_feat and "face_feat" in g.ndata:
             face_attr = g.ndata["face_feat"][:, :7]
-            # The 6th compact attribute is the face area in the current
-            # preprocessing pipeline.  Compress its dynamic range before the
-            # learned embedding; other attributes are left unchanged.
+            # Area is computed after unit-box normalization; log1p further
+            # compresses its dynamic range before the learned embedding.
             if self.use_face_attr_mlp and face_attr.shape[1] > 5:
                 face_attr = face_attr.clone()
                 face_attr[:, 5] = torch.log1p(torch.clamp(face_attr[:, 5], min=0.0))
@@ -237,7 +247,10 @@ class RIBRT(nn.Module):
                 p * (torch.rand((p.shape[0], 1), device=p.device) < keep_prob).to(p.dtype) / keep_prob
                 for p in parts
             ]
-        hidden = self.shared_fc(torch.cat(parts, dim=1))
+        if parts:
+            hidden = self.shared_fc(torch.cat(parts, dim=1))
+        else:
+            hidden = self.dummy_node.expand(g.num_nodes(), -1)
         if self.training and self.token_dropout > 0.0:
             keep_prob = 1.0 - self.token_dropout
             hidden = hidden * (torch.rand((hidden.shape[0], 1), device=hidden.device) < keep_prob).to(hidden.dtype) / keep_prob
@@ -249,7 +262,7 @@ class RIBRT(nn.Module):
         return self.clf(graph_emb)
 
 
-# 鈹€鈹€ Lightning wrapper 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Lightning wrapper ──────────────────────────────────────────────────────
 class RIBRTModule(pl.LightningModule):
 
     def __init__(self, **kwargs):
@@ -306,4 +319,3 @@ class RIBRTModule(pl.LightningModule):
             lr=self.hparams.lr,
             weight_decay=self.hparams.get("weight_decay", 0.0),
         )
-

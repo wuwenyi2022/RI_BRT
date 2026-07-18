@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Main SolidLetters reproduction protocol:
-#   - 5 seeds, 64 epochs, matching RI-BRT paper's run count/budget
-#   - Run RI-BRT/GAT baseline and RI-BRT/Ours under the same split
+#   - 5 seeds, 64 epochs, matching FoV-Net paper's run count/budget
+#   - Run FoV-Net/GAT baseline and RI-BRepFormer/Ours under the same split
 #   - Ablations are intentionally NOT run here; run them only after main results
 #
 # Usage:
@@ -11,14 +11,14 @@ set -euo pipefail
 #   bash scripts/run_solidletters_main_5seeds.sh /root/autodl-tmp/formal_data
 #
 # Useful overrides:
-#   SEEDS="0 1 2 3 4" METHODS="ours gat" bash ...
+#   SEEDS="0 1 2 3 4" METHODS="ours fovnet" bash ...
 #   FAST=0 bash ...      # stricter deterministic kernels; slower
 #   WORKERS=16 bash ...  # try if dataloader is bottleneck
 
 DATA_ROOT=${1:-${DATA_ROOT:-/root/autodl-tmp/formal_data}}
 ENV_NAME=${ENV_NAME:-ribrt}
 SEEDS=${SEEDS:-"0 1 2 3 4"}
-METHODS=${METHODS:-"ours gat"}
+METHODS=${METHODS:-"ours fovnet"}
 EPOCHS=${EPOCHS:-64}
 PATIENCE=${PATIENCE:-64}
 BATCH=${BATCH:-256}
@@ -61,17 +61,17 @@ if [[ "$FAST" == "1" ]]; then
   COMMON+=(--fast_nondeterministic)
 fi
 
-# RI-BRT baseline: original visibility descriptor streams + GAT graph encoder.
-# Keep this free from RI-BRT-specific modules/regularizers.
-GAT_BASELINE=(
+# FoV-Net baseline: original FoV descriptor streams + GAT graph encoder.
+# Keep this free from RI-BRepFormer-specific modules/regularizers.
+FOVNET=(
   --backbone gat
 )
 
-# Ours: improved rotation-invariant RI-BRT.  Do not enable
+# Ours: improved rotation-invariant FoV-BRepFormer.  Do not enable
 # --vis_stats_bias in the main run; keep it for later ablation because it is
 # slower and not yet proven to improve the 5-seed mean.
 OURS=(
-  --backbone ribrt
+  --backbone fov_brepformer
   --tf_layers 4
   --tf_heads 4
   --tf_hidden 128
@@ -102,9 +102,9 @@ run_one() {
   echo "[RUN] method=$method seed=$seed log=$logfile"
   local -a METHOD_ARGS
   case "$method" in
-    gat) METHOD_ARGS=("${GAT_BASELINE[@]}") ;;
+    fovnet) METHOD_ARGS=("${FOVNET[@]}") ;;
     ours) METHOD_ARGS=("${OURS[@]}") ;;
-    *) echo "[ERROR] Unknown method '$method'. Use METHODS='ours gat'." >&2; exit 2 ;;
+    *) echo "[ERROR] Unknown method '$method'. Use METHODS='ours fovnet'." >&2; exit 2 ;;
   esac
   {
     echo "============================================================"
@@ -128,4 +128,3 @@ done
 
 python scripts/summarize_main_runs.py "$LOGDIR" | tee "$LOGDIR/summary_final.txt" || true
 echo "[DONE] Main 5-seed SolidLetters experiments finished. Logs: $LOGDIR"
-

@@ -30,6 +30,5 @@ for (method, metric), by_seed in sorted(rows.items()):
     if len(vals) == 1:
         stat = f"{vals[0]:.4f} (n=1)"
     else:
-        stat = f"{st.mean(vals):.4f} 卤 {st.pstdev(vals):.4f} (n={len(vals)})"
+        stat = f"{st.mean(vals):.4f} ± {st.pstdev(vals):.4f} (n={len(vals)})"
     print(f"{method:10s} {metric:12s}: {stat} seeds={sorted(by_seed)} values={vals}")
-

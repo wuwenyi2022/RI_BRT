@@ -31,7 +31,7 @@ logging.getLogger("matplotlib").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 
-# 鈹€鈹€ Utilities 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Utilities ───────────────────────────────────────────────────────────────
 def load_step_file(filepath: str):
     reader = STEPControl_Reader()
     if reader.ReadFile(filepath) != 1:
@@ -40,7 +40,7 @@ def load_step_file(filepath: str):
     return reader.OneShape()
 
 
-# 鈹€鈹€ Hemisphere direction sampling 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Hemisphere direction sampling ───────────────────────────────────────────
 def hemisphere_grid_sampling(axes: np.ndarray, num_elev=8, num_azim=16) -> np.ndarray:
     """Generate (num_elev*num_azim, 3) unit directions on a hemisphere."""
     x, y, z = axes[:, 0].astype(np.float64), axes[:, 1].astype(np.float64), axes[:, 2].astype(np.float64)
@@ -58,7 +58,7 @@ def hemisphere_grid_sampling(axes: np.ndarray, num_elev=8, num_azim=16) -> np.nd
     return np.divide(dirs, nrm, out=np.zeros_like(dirs), where=nrm != 0).reshape(-1, 3)
 
 
-# 鈹€鈹€ B-Rep ray casting 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── B-Rep ray casting ──────────────────────────────────────────────────────
 def raycast_hemisphere(
     shape, center, axes, num_elev=8, num_azim=16,
     compute_dot=False, max_dist=None,
@@ -141,7 +141,7 @@ def raycast_hemisphere(
     return center, grids
 
 
-# 鈹€鈹€ Mesh tessellation 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Mesh tessellation ───────────────────────────────────────────────────────
 def _collect_faces(shape) -> List:
     faces = []
     exp = TopExp_Explorer(shape, TopAbs_FACE)
@@ -152,7 +152,7 @@ def _collect_faces(shape) -> List:
 
 
 def tessellate_shape(shape, lin_defl=0.01, ang_defl=0.05):
-    """Tessellate B-Rep 鈫?(vertices, triangles, face_ids, faces)."""
+    """Tessellate B-Rep → (vertices, triangles, face_ids, faces)."""
     mesh = BRepMesh_IncrementalMesh(shape, lin_defl, False, ang_defl, True)
     mesh.Perform()
     if not mesh.IsDone():
@@ -185,7 +185,7 @@ def tessellate_shape(shape, lin_defl=0.01, ang_defl=0.05):
             np.array(fids, dtype=np.int32), faces)
 
 
-# 鈹€鈹€ Mesh-based ray caster 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Mesh-based ray caster ──────────────────────────────────────────────────
 class MeshRayCaster:
     """Fast ray caster: tessellates once, then uses trimesh for queries."""
 
@@ -210,7 +210,7 @@ class MeshRayCaster:
             self.intersector = trimesh.ray.ray_triangle.RayMeshIntersector(self.mesh)
 
     def intersect_rays(self, origins, directions):
-        """Returns (locations, distances, face_ids, normals). Misses 鈫?inf / NaN / -1."""
+        """Returns (locations, distances, face_ids, normals). Misses → inf / NaN / -1."""
         n = len(origins)
         locs = np.full((n, 3), np.nan, dtype=np.float64)
         dists = np.full(n, np.inf, dtype=np.float64)
@@ -236,7 +236,7 @@ class MeshRayCaster:
         return locs, dists, fids, nrms
 
 
-# 鈹€鈹€ Mesh-based hemisphere casting 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+# ── Mesh-based hemisphere casting ──────────────────────────────────────────
 def raycast_hemisphere_mesh(
     ray_caster: MeshRayCaster, center, axes,
     num_elev=8, num_azim=16, compute_dot=False, max_dist=None,
@@ -276,4 +276,3 @@ def raycast_hemisphere_mesh(
         grids["dot_grid"] = _dot(occ, dirs, hn)
         grids["dot_grid_opposite"] = _dot(occ_o, dirs_opp, hn_o)
     return center, grids
-

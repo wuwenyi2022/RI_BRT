@@ -1,4 +1,4 @@
-import torch, dgl
+﻿import torch, dgl
 from ribrt import RIBRT
 
 def make_g(n):
@@ -22,4 +22,3 @@ for backbone in ['gat','transformer']:
     m=RIBRT(num_classes=3, vision=True, local_uv=True, use_face_feat=True, backbone=backbone, transformer_layers=2, transformer_heads=4, transformer_hidden=64)
     y=m(g)
     print(backbone, y.shape, torch.isfinite(y).all().item())
-
