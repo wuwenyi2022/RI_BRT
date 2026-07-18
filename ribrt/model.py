@@ -1,4 +1,4 @@
-"""RI-BRT architecture for rotation-invariant B-Rep learning.
+"""RI-BRT architecture for B-Rep classification and segmentation.
 
 Combines vision grids (ray-casting hemispheres), UV-grid surface
 parametrizations, and face geometric features for classification
@@ -11,51 +11,7 @@ from torch import nn
 import lightning.pytorch as pl
 import torchmetrics
 import ribrt.encoders as enc
-from ribrt.brt_transformer import BRepRelationTransformerEncoder
-
-
-class HybridGATBRepFormerEncoder(nn.Module):
-    """Local-topology GAT followed by relation-biased global Transformer."""
-
-    def __init__(
-        self,
-        in_dim: int,
-        out_dim: int,
-        hidden: int = 128,
-        n_layers: int = 4,
-        n_heads: int = 4,
-        dropout: float = 0.1,
-        max_topo_dist: int = 4,
-        use_topo_bias: bool = True,
-        use_vis_bias: bool = True,
-        use_joint_bias: bool = False,
-        use_vis_stats: bool = False,
-        relation_bias_init: str = "zero",
-        graph_pool: str = "max",
-    ):
-        super().__init__()
-        # Explicit local B-rep message passing preserves the strong inductive
-        # bias that made the GAT baseline robust, while the following
-        # Transformer can still model long-range topology and FoV visibility.
-        self.local_gat = enc.GraphEncoder(in_dim, hidden)
-        self.global_brt = BRepRelationTransformerEncoder(
-            hidden, out_dim,
-            hidden=hidden,
-            n_layers=n_layers,
-            n_heads=n_heads,
-            dropout=dropout,
-            max_topo_dist=max_topo_dist,
-            use_topo_bias=use_topo_bias,
-            use_vis_bias=use_vis_bias,
-            use_joint_bias=use_joint_bias,
-            use_vis_stats=use_vis_stats,
-            relation_bias_init=relation_bias_init,
-            graph_pool=graph_pool,
-        )
-
-    def forward(self, g, h):
-        local_node_emb, _ = self.local_gat(g, h)
-        return self.global_brt(g, local_node_emb)
+from ribrt.relation_transformer import BRepRelationTransformerEncoder
 
 
 # ── Classification / segmentation heads ─────────────────────────────────────
@@ -92,7 +48,7 @@ class RIBRT(nn.Module):
         vision_emb_dim=128, graph_emb_dim=128, dropout=0.3, local_uv=False,
         input_graph_dim=64, segmentation=False,
         use_face_feat=False, use_uv=True, use_ov=True, use_iv=True,
-        backbone="gat", transformer_layers=4, transformer_heads=4,
+        backbone="ri_brt", transformer_layers=4, transformer_heads=4,
         transformer_hidden=128, use_topo_bias=True, use_vis_bias=True,
         use_joint_bias=False, use_vis_stats=False,
         max_topo_dist=4, relation_bias_init="zero", graph_pool="max",
@@ -161,23 +117,8 @@ class RIBRT(nn.Module):
             self.dummy_node = nn.Parameter(torch.zeros(1, input_graph_dim))
         if backbone == "gat":
             self.graph_encoder = enc.GraphEncoder(input_graph_dim, graph_emb_dim)
-        elif backbone in {"transformer", "brt", "ri_brt", "ribrt", "fov_brepformer"}:
+        elif backbone in {"transformer", "ri_brt"}:
             self.graph_encoder = BRepRelationTransformerEncoder(
-                input_graph_dim, graph_emb_dim,
-                hidden=transformer_hidden,
-                n_layers=transformer_layers,
-                n_heads=transformer_heads,
-                dropout=dropout,
-                max_topo_dist=max_topo_dist,
-                use_topo_bias=use_topo_bias,
-                use_vis_bias=use_vis_bias,
-                use_joint_bias=use_joint_bias,
-                use_vis_stats=use_vis_stats,
-                relation_bias_init=relation_bias_init,
-                graph_pool=graph_pool,
-            )
-        elif backbone in {"ribrt_hybrid", "hybrid_ribrt", "fov_brepformer_hybrid", "hybrid_fov_brepformer"}:
-            self.graph_encoder = HybridGATBRepFormerEncoder(
                 input_graph_dim, graph_emb_dim,
                 hidden=transformer_hidden,
                 n_layers=transformer_layers,
@@ -193,8 +134,7 @@ class RIBRT(nn.Module):
             )
         else:
             raise ValueError(
-                f"Unknown backbone '{backbone}'. Use 'gat', 'ribrt', "
-                "or 'ribrt_hybrid'."
+                f"Unknown backbone '{backbone}'. Use 'gat', 'transformer', or 'ri_brt'."
             )
         self.clf = _MLPHead(graph_emb_dim, num_classes, dropout)
         self.seg = _MLPHead(2 * graph_emb_dim, num_classes, dropout)
@@ -231,8 +171,6 @@ class RIBRT(nn.Module):
                 parts.append(self.iv_encoder(vg[:, self.iv_channels]))
         if self.use_face_feat and "face_feat" in g.ndata:
             face_attr = g.ndata["face_feat"][:, :7]
-            # Area is computed after unit-box normalization; log1p further
-            # compresses its dynamic range before the learned embedding.
             if self.use_face_attr_mlp and face_attr.shape[1] > 5:
                 face_attr = face_attr.clone()
                 face_attr[:, 5] = torch.log1p(torch.clamp(face_attr[:, 5], min=0.0))

@@ -1,4 +1,4 @@
-"""Topology/visibility-aware Transformer blocks for RI-BRT.
+"""Topology/visibility-aware Transformer blocks for RI-BRT / RI-BRT.
 
 This module keeps RI-BRT's rotation-invariant per-face descriptors, but
 replaces the local GAT message passing with a B-rep-aware Transformer.

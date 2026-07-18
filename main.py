@@ -1,5 +1,6 @@
 """
-RI-BRT: Rotation-Invariant CAD B-Rep Transformer
+RI-BRT: Rotation-Invariant Boundary Representation Learning with
+Relation-Aware Transformers
 
 Usage:
     python main.py --mode train --dataset solidletters --graph_path graphs
@@ -222,8 +223,7 @@ def _load_dataset_class(name: str):
 def _make_paths(dataset: str, graph_path: str, data_root: str = None):
     root = DATASET_REGISTRY[dataset][2]
     if data_root:
-        # Keep original registry names but allow experiments to point at an
-        # external dataset collection, e.g. D:\代码合集\C_key_dataset.
+        # Allow datasets to live outside the reviewer-code directory.
         name_map = {
             "solidletters": "solidletters",
             "traceparts": "traceparts",
@@ -411,11 +411,12 @@ def parse_args():
     p.add_argument("--wandb", action="store_true")
     p.add_argument("--data_root", type=str, default=None,
                    help="Optional external dataset root containing dataset folders")
-    p.add_argument("--backbone", choices=[
-        "gat", "transformer", "ri_brt", "ribrt", "fov_brepformer",
-        "ribrt_hybrid", "hybrid_ribrt", "fov_brepformer_hybrid", "hybrid_fov_brepformer",
-    ],
-                   default="gat", help="Graph/global encoder backbone")
+    p.add_argument(
+        "--backbone",
+        choices=["gat", "transformer", "ri_brt"],
+        default="ri_brt",
+        help="Graph/global encoder; ri_brt selects the proposed model",
+    )
     p.add_argument("--tf_layers", type=int, default=4)
     p.add_argument("--tf_heads", type=int, default=4)
     p.add_argument("--tf_hidden", type=int, default=128)

@@ -5,26 +5,15 @@ channels:
   - conda-forge
   - lambouj
 dependencies:
-  # Python
-  - python=3.9
-
-  # PyTorch with CUDA 12.4
+  - python=3.10
   - pytorch::pytorch=2.4.0
-  - pytorch::pytorch-cuda=12.4
-
-  # Scientific computing
+  - pytorch::pytorch-cuda=12.1
   - conda-forge::numpy=1.23.5
   - conda-forge::scipy
   - conda-forge::scikit-learn
-
-  # Visualization
   - conda-forge::matplotlib
-
-  # CAD geometry (preprocessing & visualization)
   - conda-forge::pythonocc-core=7.5.1
   - lambouj::occwl
-
-  # Utilities
   - conda-forge::tqdm
   - conda-forge::pyembree
   - pip

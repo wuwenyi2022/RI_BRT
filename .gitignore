@@ -1,26 +1,19 @@
-/checkpoints
-/data
-*/__pycache__
-
-# Local/generated artifacts
-__pycache__/
+/checkpoints/
+/data/
+/logs/
+/review_runs/
+/wandb/
+**/__pycache__/
 *.py[cod]
 *.log
 *.pid
 *.ckpt
-*.pt
 *.pth
+*.pt
 *.bin
 *.rel.pt
 .DS_Store
 .vscode/
-
-# Data and experiment outputs
-data/
-logs/
-checkpoints/
-outputs/
-runs/
-wandb/
-lightning_logs/
-
+/outputs/
+/runs/
+/lightning_logs/

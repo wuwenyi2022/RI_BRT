@@ -1,4 +1,4 @@
-"""Feature encoders for RI-BRT: visibility grids, UV surfaces, and graph baselines."""
+"""Feature encoders for RI-BRT: vision grids, UV surfaces, and graph baselines."""
 
 import torch
 import torch.nn.functional as F
